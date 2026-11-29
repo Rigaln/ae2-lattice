@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - run: chmod +x gradlew && ./gradlew jar --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: lattice-jar

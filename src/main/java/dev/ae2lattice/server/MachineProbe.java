@@ -15,7 +15,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.SmokerBlockEntity;
-import net.minecraftforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -93,7 +93,7 @@ final class MachineProbe {
         if (f.getLevel() != null) {
             RecipeType<? extends AbstractCookingRecipe> type = f instanceof BlastFurnaceBlockEntity ? RecipeType.BLASTING
                     : f instanceof SmokerBlockEntity ? RecipeType.SMOKING : RecipeType.SMELTING;
-            rid = f.getLevel().getRecipeManager().getRecipeFor(type, f, f.getLevel()).map(r -> r.getId()).orElse(null);
+            rid = f.getLevel().getRecipeManager().getRecipeFor(type, new net.minecraft.world.item.crafting.SingleRecipeInput(input), f.getLevel()).map(r -> r.id()).orElse(null);
         }
         return new Reading(st, progress, total, null, Set.of(), consuming, List.of(), rid);
     }
@@ -105,7 +105,7 @@ final class MachineProbe {
         boolean gridEmpty = acc.lattice$getGrid().isEmpty();
         if (plan == null && gridEmpty) return Reading.of(MachineState.IDLE, 0, 0, null);
         if (!ma.isPowered()) {
-            return new Reading(MachineState.WAITING, 0, 0, Component.literal("no power"), Set.of(), null, List.of(), null);
+            return new Reading(MachineState.WAITING, 0, 0, Component.translatable("gui.ae2lattice.no_power"), Set.of(), null, List.of(), null);
         }
         Set<Item> making = new LinkedHashSet<>();
         var out = plan == null ? null : plan.getPrimaryOutput();
@@ -145,7 +145,7 @@ final class MachineProbe {
                         recipe == null ? "null" : recipe.getClass().getSimpleName());
             }
         }
-        ResourceLocation rid = recipe instanceof Recipe<?> r ? r.getId() : null;
+        ResourceLocation rid = recipe instanceof net.minecraft.world.item.crafting.RecipeHolder<?> r ? r.id() : null;
         return new Reading(st, progress, max, st == MachineState.WAITING ? reason : null, making, null,
                 recipeGroups(recipe), rid);
     }

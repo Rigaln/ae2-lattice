@@ -12,11 +12,11 @@ import dev.ae2lattice.LatticeConfig;
 import dev.ae2lattice.mixin.CraftingCPUMenuAccessor;
 import dev.ae2lattice.net.LatticeNetwork;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public final class ServerHooks {
     private static long tick;
@@ -62,8 +62,7 @@ public final class ServerHooks {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post e) {
         tick++;
         if (SUBS.isEmpty()) return;
         int interval;

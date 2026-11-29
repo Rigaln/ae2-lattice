@@ -1,116 +1,31 @@
 plugins {
-    id 'eclipse'
+    id 'java-library'
     id 'idea'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
-    id 'com.modrinth.minotaur' version '2.+'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
 }
-
 version = mod_version
 group = mod_group_id
-
-base {
-    archivesName = "${mod_id}-${minecraft_version}"
+base { archivesName = "${mod_id}-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+runs {
+    client { client(); modSource sourceSets.main }
+    server { server(); modSource sourceSets.main }
 }
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-
-minecraft {
-    mappings channel: mapping_channel, version: mapping_version
-    copyIdeResources = true
-
-    runs {
-        configureEach {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'info'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
-        }
-        client {}
-        server { args '--nogui' }
-    }
-}
-
-mixin {
-    add sourceSets.main, "${mod_id}.refmap.json"
-    config "${mod_id}.mixins.json"
-}
-
 repositories {
-    maven {
-        name = 'ModMaven (AE2)'
-        url = 'https://modmaven.dev/'
-        content { includeGroup 'appeng' }
-    }
-    maven {
-        name = 'TerraformersMC (EMI)'
-        url = 'https://maven.terraformersmc.com/releases/'
-        content { includeGroup 'dev.emi' }
-    }
+    mavenCentral()
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
-
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-
-    compileOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
-    // optional: only used to tell EMI to get out of the way while the tree is open
-    compileOnly fg.deobf("dev.emi:emi-forge:1.1.24+1.20.1:api")
+    implementation "net.neoforged:neoforge:${neo_version}"
+    implementation "org.appliedenergistics:appliedenergistics2:${ae2_version}"
+    compileOnly "dev.emi:emi-neoforge:1.1.18+1.21.1:api"
 }
-
 tasks.named('processResources', ProcessResources).configure {
-    var replaceProperties = [
-            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
-            forge_version: forge_version, forge_version_range: forge_version_range,
-            loader_version_range: loader_version_range, ae2_version_range: ae2_version_range,
-            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-            mod_authors: mod_authors, mod_description: mod_description,
-            mod_url: mod_url, mod_issues: mod_issues,
-    ]
-    inputs.properties replaceProperties
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand replaceProperties + [project: project]
-    }
+    def props = [minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
+        loader_version_range: loader_version_range, ae2_version_range: ae2_version_range,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description, mod_url: mod_url, mod_issues: mod_issues]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) { expand props }
 }
-
-tasks.named('jar', Jar).configure {
-    manifest {
-        attributes([
-                'Specification-Title'     : mod_id,
-                'Specification-Vendor'    : mod_authors,
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.jar.archiveVersion,
-                'Implementation-Vendor'   : mod_authors,
-        ])
-    }
-    finalizedBy 'reobfJar'
-}
-
-// ---- Publishing to Modrinth: set MODRINTH_TOKEN, then `gradlew modrinth`
-modrinth {
-    token = System.getenv('MODRINTH_TOKEN')
-    projectId = modrinth_slug
-    versionNumber = project.version
-    versionName = "Lattice ${project.version}"
-    versionType = 'release'
-    uploadFile = jar
-    gameVersions = [minecraft_version]
-    loaders = ['forge']
-    // release-notes.md is written by the release workflow (this version's section of CHANGELOG.md)
-    changelog = file('release-notes.md').exists() ? file('release-notes.md').text : ''
-    dependencies {
-        required.project 'ae2'
-        optional.project 'emi'
-    }
-}
-tasks.named('modrinth') { dependsOn 'reobfJar' }
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

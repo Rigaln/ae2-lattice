@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 /**
  * Figures out which block in the world a crafting provider is actually feeding.
@@ -51,8 +51,8 @@ public final class MachineResolver {
                         out.addAll(viaSubnet);
                         continue;
                     }
-                    boolean accepts = abe.getCapability(ForgeCapabilities.ITEM_HANDLER, side).isPresent()
-                            || abe.getCapability(ForgeCapabilities.FLUID_HANDLER, side).isPresent();
+                    boolean accepts = level.getCapability(Capabilities.ItemHandler.BLOCK, adj, side) != null
+                            || level.getCapability(Capabilities.FluidHandler.BLOCK, adj, side) != null;
                     if (!accepts) continue;
                     out.add(describe(level, followMultiblock(abe).orElse(adj)));
                 }

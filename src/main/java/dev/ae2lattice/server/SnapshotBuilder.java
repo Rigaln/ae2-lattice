@@ -176,7 +176,7 @@ final class SnapshotBuilder {
 
     private static net.minecraft.network.chat.Component cpuName(CraftingCPUCluster c) {
         var n = c.getName();
-        return n != null ? n : net.minecraft.network.chat.Component.literal("another CPU");
+        return n != null ? n : net.minecraft.network.chat.Component.translatable("gui.ae2lattice.another_cpu");
     }
 
     /**

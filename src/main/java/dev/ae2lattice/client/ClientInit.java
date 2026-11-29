@@ -1,15 +1,15 @@
 package dev.ae2lattice.client;
 
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 public final class ClientInit {
-    public static void init() {
-        MinecraftForge.EVENT_BUS.register(TreeOverlay.class);
-        MinecraftForge.EVENT_BUS.register(Highlighter.class);
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.reset());
-        net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                (net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent e) ->
+    public static void init(net.neoforged.bus.api.IEventBus modBus) {
+        NeoForge.EVENT_BUS.register(TreeOverlay.class);
+        NeoForge.EVENT_BUS.register(Highlighter.class);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.reset());
+        modBus.addListener(
+                (net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent e) ->
                         e.register(IconLine.class, IconLine.Client::new));
     }
 

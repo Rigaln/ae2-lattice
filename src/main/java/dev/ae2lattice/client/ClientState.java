@@ -32,7 +32,7 @@ public final class ClientState {
 
     public static boolean serverHasLattice() {
         var conn = Minecraft.getInstance().getConnection();
-        return conn != null && LatticeNetwork.CHANNEL.isRemotePresent(conn.getConnection());
+        return conn != null && conn.hasChannel(LatticeNetwork.SubscribePacket.TYPE.id());
     }
 
     public static void setSubscribed(boolean on) {
@@ -47,7 +47,7 @@ public final class ClientState {
             log("subscribing");
         }
         if (on || subscribed) {
-            LatticeNetwork.CHANNEL.sendToServer(new LatticeNetwork.SubscribePacket(on));
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new LatticeNetwork.SubscribePacket(on));
         }
         subscribed = on;
         if (!on) {
@@ -61,7 +61,7 @@ public final class ClientState {
         if (!subscribed || !serverHasLattice()) return;
         receivedSinceSubscribe = false;
         subscribedAtMs = Util.getMillis();
-        LatticeNetwork.CHANNEL.sendToServer(new LatticeNetwork.SubscribePacket(true));
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new LatticeNetwork.SubscribePacket(true));
     }
 
     private static void log(String state) {

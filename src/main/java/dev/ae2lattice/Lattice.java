@@ -3,14 +3,14 @@ package dev.ae2lattice;
 import com.mojang.logging.LogUtils;
 import dev.ae2lattice.net.LatticeNetwork;
 import dev.ae2lattice.server.ServerHooks;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import org.slf4j.Logger;
 
 @Mod(Lattice.MOD_ID)
@@ -18,13 +18,13 @@ public class Lattice {
     public static final String MOD_ID = "ae2lattice";
     public static final Logger LOG = LogUtils.getLogger();
 
-    public Lattice() {
-        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, LatticeConfig.CLIENT_SPEC);
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, LatticeConfig.SERVER_SPEC);
-        LatticeNetwork.register();
-        MinecraftForge.EVENT_BUS.register(ServerHooks.class);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::commonSetup);
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> dev.ae2lattice.client.ClientInit::init);
+    public Lattice(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, LatticeConfig.CLIENT_SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, LatticeConfig.SERVER_SPEC);
+        modBus.addListener(LatticeNetwork::register);
+        NeoForge.EVENT_BUS.register(ServerHooks.class);
+        modBus.addListener(this::commonSetup);
+        if (FMLEnvironment.dist == Dist.CLIENT) dev.ae2lattice.client.ClientInit.init(modBus);
     }
 
     /** Load the hooked AE2 classes now, so an incompatible AE2 version fails loudly at startup, not mid-craft. */

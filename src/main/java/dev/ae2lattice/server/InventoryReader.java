@@ -16,10 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Reads what's in a machine's slots and tanks. READ-ONLY: only getStackInSlot / getFluidInTank, never extract.
@@ -127,8 +127,10 @@ final class InventoryReader {
     /** Anything else: whatever its item/fluid capabilities expose (no in/out split known). */
     private static List<InvGroup> generic(BlockEntity be) {
         var b = new Builder("slots");
-        be.getCapability(ForgeCapabilities.ITEM_HANDLER).ifPresent(b::items);
-        be.getCapability(ForgeCapabilities.FLUID_HANDLER).ifPresent(b::fluids);
+        var items = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), null);
+        var fluids = be.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, be.getBlockPos(), null);
+        if (items != null) b.items(items);
+        if (fluids != null) b.fluids(fluids);
         return b.isEmpty() ? List.of() : List.of(b.build());
     }
 

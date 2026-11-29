@@ -1,6 +1,8 @@
 <p align="center"><img src="docs/icon.png" width="96"></p>
 <h1 align="center">Lattice for AE2</h1>
 
+> **Minecraft 1.21.1 / NeoForge 移植版（開発中）**: 日本語表示を追加しました。JARビルドとサーバー起動は確認済みですが、クライアント画面やクラフト動作は未検証です。従来の1.20.1版はmainブランチをご覧ください。
+
 ![Lattice crafting tree](docs/tree.png)
 
 A live, animated **crafting tree** for Applied Energistics 2 crafting CPUs.
@@ -35,8 +37,8 @@ observes what AE2 is doing and reads machine state. The only action button is **
 
 ## Requirements
 
-- Minecraft **1.20.1**, Forge **47.1+**
-- Applied Energistics 2 **15.2+** (tested with 15.4.12 and Star Technology's AE2 build)
+- Minecraft **1.21.1**, NeoForge **21.1.220+**, Java **21**
+- Applied Energistics 2 **19.2.18** (GuideME is required by AE2)
 - Optional: EMI (recipe box in the machine panel, hides its panel while the tree is open), GregTech CEu Modern
 
 ## Install
@@ -52,7 +54,7 @@ reported when joining. In singleplayer, just install it on the client.
 ## Building
 
 ```
-./gradlew build
+./gradlew jar
 ```
 
 ## License

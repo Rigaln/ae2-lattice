@@ -31,12 +31,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.EventPriority;
 
 /**
  * Draws the Lattice tree on top of AE2's crafting status screen. AE2's screen stays open underneath,
@@ -111,10 +111,10 @@ public final class TreeOverlay {
             bx = screen.width - 50;
             by = 2;
         }
-        e.addListener(Button.builder(Component.literal("Tree"), b -> setTreeMode(true))
+        e.addListener(Button.builder(Component.literal(Component.translatable("gui.ae2lattice.text_0").getString()), b -> setTreeMode(true))
                 .bounds(bx, by, 44, 14)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                        Component.literal("Show the Lattice crafting tree")))
+                        Component.literal(Component.translatable("gui.ae2lattice.text_1").getString())))
                 .build());
     }
 
@@ -202,8 +202,8 @@ public final class TreeOverlay {
         }
 
         int alpha = Math.max(4, (int) (fade * 255)) << 24;
-        String line1 = "✔ Crafted " + fmt(key, f.output().amount()) + "× " + key.getDisplayName().getString();
-        String line2 = "in " + fmtDuration(TimeUnit.NANOSECONDS.toMillis(f.elapsedNanos()));
+        String line1 = Component.translatable("gui.ae2lattice.text_27").getString() + fmt(key, f.output().amount()) + "× " + key.getDisplayName().getString();
+        String line2 = Component.translatable("gui.ae2lattice.text_28").getString() + fmtDuration(TimeUnit.NANOSECONDS.toMillis(f.elapsedNanos()));
         g.drawString(font, line1, cx - font.width(line1) / 2, cy + (int) size / 2 + 10, alpha | 0x2E7D32, false);
         g.drawString(font, line2, cx - font.width(line2) / 2, cy + (int) size / 2 + 22, alpha | 0x555555, false);
     }
@@ -232,12 +232,12 @@ public final class TreeOverlay {
         var key = f.output().what();
         String name = key.getDisplayName().getString();
         long total = f.output().amount(), done = total - f.remaining();
-        String title = f.success() ? "✔ Crafted " + fmt(key, total) + "× " + name
-                : "✖ Cancelled: " + fmt(key, done) + " / " + fmt(key, total) + " " + name;
+        String title = f.success() ? Component.translatable("gui.ae2lattice.text_27").getString() + fmt(key, total) + "× " + name
+                : Component.translatable("gui.ae2lattice.text_29").getString() + fmt(key, done) + " / " + fmt(key, total) + " " + name;
         String[][] rows = {
-                { "Time", fmtDuration(TimeUnit.NANOSECONDS.toMillis(f.elapsedNanos())) },
-                { "Steps", String.valueOf(f.steps()) },
-                { "Machines used", String.valueOf(f.machines().size()) } };
+                { Component.translatable("gui.ae2lattice.text_2").getString(), fmtDuration(TimeUnit.NANOSECONDS.toMillis(f.elapsedNanos())) },
+                { Component.translatable("gui.ae2lattice.text_3").getString(), String.valueOf(f.steps()) },
+                { Component.translatable("gui.ae2lattice.text_4").getString(), String.valueOf(f.machines().size()) } };
         int labelW = 0, valueW = 0;
         for (var r : rows) { labelW = Math.max(labelW, font.width(r[0])); valueW = Math.max(valueW, font.width(r[1])); }
         int iconArea = 56;
@@ -285,14 +285,14 @@ public final class TreeOverlay {
                     tip = List.of(m.name().copy().withStyle(ChatFormatting.WHITE),
                             Component.literal(m.pos().getX() + " " + m.pos().getY() + " " + m.pos().getZ())
                                     .withStyle(ChatFormatting.GRAY),
-                            Component.literal("Click to highlight").withStyle(ChatFormatting.DARK_GRAY));
+                            Component.literal(Component.translatable("gui.ae2lattice.text_5").getString()).withStyle(ChatFormatting.DARK_GRAY));
                 }
                 hits.add(new Hit(sx, ty, sx + 18, ty + 18,
                         () -> highlightAt(m.pos(), m.dimension(), m.name(), Screen.hasShiftDown()), null));
                 sx += 20;
             }
         }
-        String hint = "This CPU is free again · start a new craft or pick another CPU";
+        String hint = Component.translatable("gui.ae2lattice.text_6").getString();
         g.drawString(font, hint, (gx0 + gx1 - font.width(hint)) / 2, y + h + 8, 0xFF707070, false);
         return tip;
     }
@@ -301,11 +301,11 @@ public final class TreeOverlay {
         var key = f.output().what();
         String name = key.getDisplayName().getString();
         if (f.success()) {
-            return "✔ Last job: crafted " + fmt(key, f.output().amount()) + "× " + name + " in "
+            return Component.translatable("gui.ae2lattice.text_30").getString() + fmt(key, f.output().amount()) + "× " + name + Component.translatable("gui.ae2lattice.text_32").getString()
                     + fmtDuration(TimeUnit.NANOSECONDS.toMillis(f.elapsedNanos()));
         }
         long done = f.output().amount() - f.remaining();
-        return "✖ Last job cancelled: " + fmt(key, done) + " / " + fmt(key, f.output().amount()) + " " + name;
+        return Component.translatable("gui.ae2lattice.text_31").getString() + fmt(key, done) + " / " + fmt(key, f.output().amount()) + " " + name;
     }
 
     static void onSnapshot(SnapshotData d, boolean newJob) {
@@ -385,14 +385,14 @@ public final class TreeOverlay {
         Component title = title(model);
         g.drawString(font, title, mainX0 + 8, py0 + 7, 0xFF3F3F3F, false);
         int bx = px1 - 8;
-        bx = headerButton(g, font, bx, "Grid", mx, my, () -> setTreeMode(false),
-                List.of(Component.literal("Back to AE2's grid view")));
-        bx = headerButton(g, font, bx, "Fit", mx, my, () -> needFit = true,
-                List.of(Component.literal("Fit the whole tree in view (F)")));
+        bx = headerButton(g, font, bx, Component.translatable("gui.ae2lattice.text_7").getString(), mx, my, () -> setTreeMode(false),
+                List.of(Component.literal(Component.translatable("gui.ae2lattice.text_8").getString())));
+        bx = headerButton(g, font, bx, Component.translatable("gui.ae2lattice.text_9").getString(), mx, my, () -> needFit = true,
+                List.of(Component.literal(Component.translatable("gui.ae2lattice.text_10").getString())));
         if (screen instanceof CraftingCPUScreen<?> cs && model.hasJob) {
             CraftingCPUMenu menu = (CraftingCPUMenu) cs.getMenu();
-            headerButton(g, font, bx - 6, "Cancel", mx, my, menu::cancelCrafting,
-                    List.of(Component.literal("Cancel this crafting job (same as AE2's Cancel)")
+            headerButton(g, font, bx - 6, Component.translatable("gui.ae2lattice.text_11").getString(), mx, my, menu::cancelCrafting,
+                    List.of(Component.literal(Component.translatable("gui.ae2lattice.text_12").getString())
                             .withStyle(ChatFormatting.RED)));
         }
 
@@ -414,8 +414,8 @@ public final class TreeOverlay {
         hoverPanel = null;
         g.enableScissor(gx0, gy0, gx1, gy1);
         if (!ClientState.serverHasLattice()) {
-            centered(g, font, "Lattice isn't installed on this server.", 0xFF8B0000);
-            centered2(g, font, "The tree needs the mod on both server and client.");
+            centered(g, font, Component.translatable("gui.ae2lattice.text_13").getString(), 0xFF8B0000);
+            centered2(g, font, Component.translatable("gui.ae2lattice.text_14").getString());
         } else if (!model.hasJob && celebrating != null && now - celebrateStart < CELEBRATE_MS) {
             drawCelebration(g, font, celebrating, now);
         } else if (!model.hasJob && ClientState.lastFinished != null) {
@@ -423,14 +423,14 @@ public final class TreeOverlay {
         } else if (!model.hasJob || model.nodes.isEmpty()) {
             if (!ClientState.receivedSinceSubscribe) {
                 boolean slow = now - ClientState.subscribedAtMs > 3000;
-                centered(g, font, "Waiting for the server…", 0xFF555555);
-                if (slow) centered2(g, font, "No data received yet. (If this stays, please send logs/latest.log)");
+                centered(g, font, Component.translatable("gui.ae2lattice.text_15").getString(), 0xFF555555);
+                if (slow) centered2(g, font, Component.translatable("gui.ae2lattice.text_16").getString());
             } else if (model.hasJob) {
-                centered(g, font, "The job has no steps to show yet…", 0xFF555555);
+                centered(g, font, Component.translatable("gui.ae2lattice.text_17").getString(), 0xFF555555);
             } else if (ClientState.lastEmptyReason == SnapshotData.EMPTY_NO_CPU) {
-                centered(g, font, "No crafting CPU selected.", 0xFF555555);
+                centered(g, font, Component.translatable("gui.ae2lattice.text_18").getString(), 0xFF555555);
             } else {
-                centered(g, font, "This CPU isn't crafting anything right now.", 0xFF555555);
+                centered(g, font, Component.translatable("gui.ae2lattice.text_19").getString(), 0xFF555555);
             }
         } else {
             tooltip = drawGraph(g, font, model, mx, my, now);
@@ -440,12 +440,12 @@ public final class TreeOverlay {
         // ---- legend
         int lx = gx0;
         int ly = py1 - 13;
-        lx = legend(g, font, lx, ly, C_CRAFT, "In machine");
-        lx = legend(g, font, lx, ly, C_QUEUED, "Queued");
-        lx = legend(g, font, lx, ly, C_SCHED, "To do");
-        lx = legend(g, font, lx, ly, C_AVAIL, "Ready in CPU");
-        legend(g, font, lx, ly, C_STALL, "Machine problem");
-        String hint = "Drag · Scroll · Click machine";
+        lx = legend(g, font, lx, ly, C_CRAFT, Component.translatable("gui.ae2lattice.text_20").getString());
+        lx = legend(g, font, lx, ly, C_QUEUED, Component.translatable("gui.ae2lattice.text_21").getString());
+        lx = legend(g, font, lx, ly, C_SCHED, Component.translatable("gui.ae2lattice.text_22").getString());
+        lx = legend(g, font, lx, ly, C_AVAIL, Component.translatable("gui.ae2lattice.text_23").getString());
+        legend(g, font, lx, ly, C_STALL, Component.translatable("gui.ae2lattice.text_24").getString());
+        String hint = Component.translatable("gui.ae2lattice.text_25").getString();
         g.drawString(font, hint, px1 - 8 - font.width(hint), ly, 0xFF606060, false);
 
         // ---- tooltips (header/sidebar hits first, then graph)
@@ -471,14 +471,14 @@ public final class TreeOverlay {
     }
 
     private static Component title(TreeModel model) {
-        var t = Component.literal("Crafting Status");
+        var t = Component.literal(Component.translatable("gui.ae2lattice.text_26").getString());
         var d = model.last;
         if (model.hasJob && d != null) {
             long now = Util.getMillis();
             long elapsedMs = TimeUnit.NANOSECONDS.toMillis(d.elapsedNanos) + (now - model.lastUpdateMs);
-            t.append(" · running " + fmtDuration(elapsedMs));
+            t.append(Component.translatable("gui.ae2lattice.running", fmtDuration(elapsedMs)));
             if (model.anyProblem()) {
-                t.append(Component.literal("  ⚠ machine problem").withStyle(ChatFormatting.DARK_RED));
+                t.append(Component.literal(Component.translatable("gui.ae2lattice.text_76").getString()).withStyle(ChatFormatting.DARK_RED));
             }
         }
         return t;
@@ -545,7 +545,7 @@ public final class TreeOverlay {
         for (int i = 0; i < 3; i++) line(g, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], col);
         if (need > 0) {
             // label sits on this edge's own first segment, right after the source - never shared with another edge
-            String s = e.key.formatAmount(need, AmountFormat.SLOT) + " needed";
+            String s = Component.translatable("gui.ae2lattice.needed", e.key.formatAmount(need, AmountFormat.SLOT)).getString();
             float scale = 0.55f;
             float room = p[1][0] - p[0][0] - 6;
             if (font.width(s) * scale > room) s = e.key.formatAmount(need, AmountFormat.SLOT) + "×";
@@ -596,27 +596,27 @@ public final class TreeOverlay {
         List<String> lines = new ArrayList<>(3);
         if (n == model.root && model.last != null && model.last.finalOutput != null) {
             long total = model.last.finalOutput.amount();
-            lines.add("Done " + fmt(n.key, total - model.last.remainingAmount) + "/" + fmt(n.key, total));
+            lines.add(Component.translatable("gui.ae2lattice.text_33").getString() + fmt(n.key, total - model.last.remainingAmount) + "/" + fmt(n.key, total));
         } else if (ks != null && ks.stored() > 0) {
-            lines.add(fmt(n.key, ks.stored()) + " ready");
+            lines.add(fmt(n.key, ks.stored()) + Component.translatable("gui.ae2lattice.text_34").getString());
         }
         long inMachines = s != null ? s.inMachines() : ks != null ? ks.active() : 0;
         var problem = model.hasProblem(s) ? s.problem() : null;
         if (problem != null) lines.add("§4" + problemText(problem));
-        else if (inMachines > 0 && st == Status.QUEUED) lines.add("§6" + fmt(n.key, inMachines) + " queued");
-        else if (inMachines > 0) lines.add("§2" + fmt(n.key, inMachines) + " in machine");
+        else if (inMachines > 0 && st == Status.QUEUED) lines.add("§6" + fmt(n.key, inMachines) + Component.translatable("gui.ae2lattice.text_35").getString());
+        else if (inMachines > 0) lines.add("§2" + fmt(n.key, inMachines) + Component.translatable("gui.ae2lattice.text_36").getString());
         // Measured fact for machines we can't read: how long since anything came back.
         if (problem == null && s != null && s.inMachines() > 0 && s.progressing() == null
                 && s.sinceOutputTicks() >= 600) {
-            lines.add("§6No output for " + fmtDuration(s.sinceOutputTicks() * 50L));
+            lines.add(Component.translatable("gui.ae2lattice.text_38").getString() + fmtDuration(s.sinceOutputTicks() * 50L));
         }
-        if (ks != null && ks.pending() > 0) lines.add("§6" + fmt(n.key, ks.pending()) + " to do");
+        if (ks != null && ks.pending() > 0) lines.add("§6" + fmt(n.key, ks.pending()) + Component.translatable("gui.ae2lattice.text_37").getString());
         if (lines.isEmpty()) {
-            if (!n.isLeaf()) lines.add("§8✔ Done");
+            if (!n.isLeaf()) lines.add(Component.translatable("gui.ae2lattice.text_39").getString());
             // Nothing of this item is in the CPU, in machines or scheduled. Say what that actually means:
-            else if (model.consumersHaveRunsLeft(n)) lines.add("§6Waiting for more"); // needed, but none here yet
-            else if (model.consumersStillWorking(n)) lines.add("§8✔ All handed to next step");
-            else lines.add("§8✔ All used");
+            else if (model.consumersHaveRunsLeft(n)) lines.add(Component.translatable("gui.ae2lattice.text_40").getString()); // needed, but none here yet
+            else if (model.consumersStillWorking(n)) lines.add(Component.translatable("gui.ae2lattice.text_41").getString());
+            else lines.add(Component.translatable("gui.ae2lattice.text_42").getString());
         }
         pose.pushPose();
         pose.translate(x + 23, y + 14, 0);
@@ -656,7 +656,7 @@ public final class TreeOverlay {
             String status = chipStatus(m);
             if (!forThisStep && m.state() == MachineState.WORKING) {
                 // our items may be sitting in it, but it's processing something else right now
-                status = s.inMachines() > 0 ? "§equeued" : "§7busy";
+                status = s.inMachines() > 0 ? Component.translatable("gui.ae2lattice.text_43").getString() : Component.translatable("gui.ae2lattice.text_44").getString();
             }
             String more = s.machines().size() > 1 ? " §e+" + (s.machines().size() - 1) : "";
             pose.pushPose();
@@ -710,10 +710,10 @@ public final class TreeOverlay {
         var problem = m.state().problem ? m : null;
         if (problem != null) statusLine = "⚠ " + problemText(problem);
         else if (req.step().servedBy() != null) {
-            statusLine = "outputs go to " + req.step().servedBy().getString() + " first";
+            statusLine = Component.translatable("gui.ae2lattice.text_45").getString() + req.step().servedBy().getString() + Component.translatable("gui.ae2lattice.text_46").getString();
             statusColor = 0xFFFFE66D;
         } else if (m.target() == SnapshotData.Target.OTHER && m.state() == MachineState.WORKING) {
-            statusLine = "making " + (m.busyWith().isEmpty() ? "another recipe" : m.busyWith().getHoverName().getString());
+            statusLine = Component.translatable("gui.ae2lattice.text_47").getString() + (m.busyWith().isEmpty() ? Component.translatable("gui.ae2lattice.text_48").getString() : m.busyWith().getHoverName().getString());
             statusColor = 0xFFFFE66D;
         }
         boolean bar = req.forThisStep() && m.state() == MachineState.WORKING && m.hasProgress();
@@ -749,7 +749,7 @@ public final class TreeOverlay {
             pose.pushPose();
             pose.translate(cx, cy + 6, 0);
             pose.scale(0.6f, 0.6f, 1);
-            g.drawString(font, "processing", 0, 0, 0xFF66BB6A, false);
+            g.drawString(font, Component.translatable("gui.ae2lattice.text_49").getString(), 0, 0, 0xFF66BB6A, false);
             pose.popPose();
             drawRow(g, font, recipe, cx + 52, cy, false);
             cy += SLOT + 4;
@@ -792,7 +792,7 @@ public final class TreeOverlay {
                 pose.pushPose();
                 pose.translate(gx, y, 0);
                 pose.scale(0.6f, 0.6f, 1);
-                g.drawString(font, gr.kind(), 0, 0, 0xFF888888, false);
+                g.drawString(font, Component.translatable("gui.ae2lattice.slot." + gr.kind()), 0, 0, 0xFF888888, false);
                 pose.popPose();
             }
             int sx = gx;
@@ -826,10 +826,10 @@ public final class TreeOverlay {
         g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFF8B8B8B);
     }
 
-    private static void tank(GuiGraphics g, Font font, int x, int y, net.minecraftforge.fluids.FluidStack fluid, int cap) {
+    private static void tank(GuiGraphics g, Font font, int x, int y, net.neoforged.neoforge.fluids.FluidStack fluid, int cap) {
         g.fill(x, y, x + SLOT, y + SLOT, 0xFF555555);
         g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFF222222);
-        int color = net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid())
+        int color = net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid())
                 .getTintColor(fluid) | 0xFF000000;
         float frac = cap > 0 ? Math.min(1f, fluid.getAmount() / (float) cap) : 1f;
         int fh = Math.max(1, (int) ((SLOT - 2) * frac));
@@ -853,18 +853,18 @@ public final class TreeOverlay {
         out.add(n.key.getDisplayName().copy().withStyle(ChatFormatting.WHITE));
         var ks = model.keys.get(n.key);
         if (ks != null) {
-            if (ks.stored() > 0) out.add(Component.literal(fmt(n.key, ks.stored()) + " ready").withStyle(ChatFormatting.GRAY));
-            if (ks.active() > 0) out.add(Component.literal(fmt(n.key, ks.active()) + " in machine").withStyle(ChatFormatting.GREEN));
-            if (ks.pending() > 0) out.add(Component.literal(fmt(n.key, ks.pending()) + " to do").withStyle(ChatFormatting.GOLD));
+            if (ks.stored() > 0) out.add(Component.literal(fmt(n.key, ks.stored()) + Component.translatable("gui.ae2lattice.text_34").getString()).withStyle(ChatFormatting.GRAY));
+            if (ks.active() > 0) out.add(Component.literal(fmt(n.key, ks.active()) + Component.translatable("gui.ae2lattice.text_36").getString()).withStyle(ChatFormatting.GREEN));
+            if (ks.pending() > 0) out.add(Component.literal(fmt(n.key, ks.pending()) + Component.translatable("gui.ae2lattice.text_37").getString()).withStyle(ChatFormatting.GOLD));
         }
         var s = model.state(n);
         if (s != null) {
             if (s.servedBy() != null) {
-                out.add(Component.literal("Waiting: AE2 gives these outputs to ").append(s.servedBy())
-                        .append(" first").withStyle(ChatFormatting.YELLOW));
+                out.add(Component.literal(Component.translatable("gui.ae2lattice.text_50").getString()).append(s.servedBy())
+                        .append(Component.translatable("gui.ae2lattice.text_46").getString()).withStyle(ChatFormatting.YELLOW));
             }
             if (s.inMachines() > 0 && s.sinceOutputTicks() >= 20) {
-                out.add(Component.literal("Last output: " + fmtDuration(s.sinceOutputTicks() * 50L) + " ago").withStyle(ChatFormatting.GRAY));
+                out.add(Component.literal(Component.translatable("gui.ae2lattice.text_51").getString() + fmtDuration(s.sinceOutputTicks() * 50L) + Component.translatable("gui.ae2lattice.text_52").getString()).withStyle(ChatFormatting.GRAY));
             }
             for (var m : s.machines()) {
                 if (model.hasProblem(s) && m.state().problem) {
@@ -872,7 +872,7 @@ public final class TreeOverlay {
                 }
             }
         } else if (n.isLeaf() && n != model.root) {
-            out.add(Component.literal("Raw material, pulled from ME storage").withStyle(ChatFormatting.DARK_GRAY));
+            out.add(Component.literal(Component.translatable("gui.ae2lattice.text_53").getString()).withStyle(ChatFormatting.DARK_GRAY));
         }
         return out;
     }
@@ -884,15 +884,15 @@ public final class TreeOverlay {
             out.add(m.name().copy().withStyle(i == 0 ? ChatFormatting.WHITE : ChatFormatting.GRAY));
             out.add(Component.literal("  " + chipStatus(m)));
             if (m.target() == SnapshotData.Target.OTHER && m.state() == MachineState.WORKING) {
-                var what = m.busyWith().isEmpty() ? Component.literal("other recipe") : m.busyWith().getHoverName();
-                out.add(Component.literal("  making ").append(what).withStyle(ChatFormatting.YELLOW));
+                var what = m.busyWith().isEmpty() ? Component.literal(Component.translatable("gui.ae2lattice.text_54").getString()) : m.busyWith().getHoverName();
+                out.add(Component.literal(Component.translatable("gui.ae2lattice.text_55").getString()).append(what).withStyle(ChatFormatting.YELLOW));
             }
             if (m.reason() != null) out.add(Component.literal("  ").append(m.reason()).withStyle(ChatFormatting.RED));
             out.add(Component.literal("  " + m.pos().getX() + ", " + m.pos().getY() + ", " + m.pos().getZ()
                     + "  (" + m.dimension().getPath() + ")").withStyle(ChatFormatting.DARK_GRAY));
         }
-        if (ms.size() > 5) out.add(Component.literal("…and " + (ms.size() - 5) + " more").withStyle(ChatFormatting.DARK_GRAY));
-        out.add(Component.literal("Click to highlight").withStyle(ChatFormatting.DARK_GRAY));
+        if (ms.size() > 5) out.add(Component.literal(Component.translatable("gui.ae2lattice.text_56").getString() + (ms.size() - 5) + Component.translatable("gui.ae2lattice.text_57").getString()).withStyle(ChatFormatting.DARK_GRAY));
+        out.add(Component.literal(Component.translatable("gui.ae2lattice.text_5").getString()).withStyle(ChatFormatting.DARK_GRAY));
         return out;
     }
 
@@ -901,24 +901,24 @@ public final class TreeOverlay {
         return switch (m.state()) {
             case WORKING -> m.isPercent() ? "§a" + m.progress() + "%" : m.maxProgress() > 0
                     ? "§a" + secs(m.progress()) + " / " + secs(m.maxProgress()) + "s"
-                    : "§aworking";
-            case IDLE -> "§7idle";
+                    : Component.translatable("gui.ae2lattice.text_58").getString();
+            case IDLE -> Component.translatable("gui.ae2lattice.text_59").getString();
             case WAITING -> "§c" + problemText(m);
-            case SUSPENDED -> "§cswitched off";
-            case NO_FUEL -> "§cno fuel";
-            case OUTPUT_FULL -> "§coutput full";
-            case INPUT_FULL -> "§einput full";
-            case UNLOADED -> "§7not loaded";
-            case UNKNOWN -> "§7(no status)";
+            case SUSPENDED -> Component.translatable("gui.ae2lattice.text_60").getString();
+            case NO_FUEL -> Component.translatable("gui.ae2lattice.text_61").getString();
+            case OUTPUT_FULL -> Component.translatable("gui.ae2lattice.text_62").getString();
+            case INPUT_FULL -> Component.translatable("gui.ae2lattice.text_63").getString();
+            case UNLOADED -> Component.translatable("gui.ae2lattice.text_64").getString();
+            case UNKNOWN -> Component.translatable("gui.ae2lattice.text_65").getString();
         };
     }
 
     private static String problemText(MachineInfo m) {
         return switch (m.state()) {
-            case WAITING -> m.reason() != null ? m.reason().getString() : "waiting";
-            case SUSPENDED -> "switched off";
-            case NO_FUEL -> "no fuel";
-            case OUTPUT_FULL -> "output full";
+            case WAITING -> m.reason() != null ? m.reason().getString() : Component.translatable("gui.ae2lattice.text_66").getString();
+            case SUSPENDED -> Component.translatable("gui.ae2lattice.text_67").getString();
+            case NO_FUEL -> Component.translatable("gui.ae2lattice.text_68").getString();
+            case OUTPUT_FULL -> Component.translatable("gui.ae2lattice.text_69").getString();
             default -> m.state().name().toLowerCase();
         };
     }
@@ -1002,19 +1002,19 @@ public final class TreeOverlay {
         String storage = cpu.storage() % 1024 == 0 && kb > 0
                 ? (kb >= 1024 && kb % 1024 == 0 ? (kb / 1024) + "M" : kb + "k") : String.valueOf(cpu.storage());
         out.add(Component.literal(storage).withStyle(s -> s.withColor(num))
-                .append(Component.literal(" Storage").withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(Component.translatable("gui.ae2lattice.text_70").getString()).withStyle(ChatFormatting.GRAY)));
         if (cpu.coProcessors() > 0) {
             out.add(Component.literal(String.valueOf(cpu.coProcessors())).withStyle(s -> s.withColor(num))
-                    .append(Component.literal(" Co-Processors").withStyle(ChatFormatting.GRAY)));
+                    .append(Component.literal(Component.translatable("gui.ae2lattice.text_71").getString()).withStyle(ChatFormatting.GRAY)));
         }
         var job = cpu.currentJob();
         if (job != null) {
-            out.add(Component.literal("Crafting ").withStyle(ChatFormatting.GRAY)
+            out.add(Component.literal(Component.translatable("gui.ae2lattice.text_72").getString()).withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(fmt(job.what(), job.amount())).withStyle(s -> s.withColor(num)))
                     .append(Component.literal(" ").append(job.what().getDisplayName()).withStyle(ChatFormatting.GRAY)));
-            out.add(Component.literal("Crafted ").withStyle(ChatFormatting.GRAY)
+            out.add(Component.literal(Component.translatable("gui.ae2lattice.text_73").getString()).withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(String.format("%.2f%%", cpu.progress() * 100)).withStyle(s -> s.withColor(bad)))
-                    .append(Component.literal(" in ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(Component.translatable("gui.ae2lattice.text_32").getString()).withStyle(ChatFormatting.GRAY))
                     .append(Component.literal(shortDuration(TimeUnit.NANOSECONDS.toMillis(cpu.elapsedTimeNanos())))
                             .withStyle(s -> s.withColor(num))));
         }
@@ -1030,9 +1030,9 @@ public final class TreeOverlay {
 
     // ---- AE2's own CPU list, drawn exactly like appeng.client.gui.widgets.CPUSelectionList
     private static final net.minecraft.resources.ResourceLocation AE_STATES =
-            new net.minecraft.resources.ResourceLocation("ae2", "textures/guis/states.png");
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/states.png");
     private static final net.minecraft.resources.ResourceLocation CREATIVE_TABS =
-            new net.minecraft.resources.ResourceLocation("textures/gui/container/creative_inventory/tabs.png");
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/gui/container/creative_inventory/tabs.png");
     private static final int CPU_ROWS = 6, AE_TEXT = 0xFF404040, AE_SELECTED = 0x00B4D8;
     private static int cpuScroll;
     private static int cpuListX, cpuListY, cpuListW, cpuListH;
@@ -1228,11 +1228,11 @@ public final class TreeOverlay {
         e.setCanceled(true);
         double mx = e.getMouseX(), my = e.getMouseY();
         if (overCpuList(mx, my)) {
-            cpuScroll += e.getScrollDelta() > 0 ? -1 : 1;
+            cpuScroll += e.getScrollDeltaY() > 0 ? -1 : 1;
             return;
         }
         if (!inGraph(mx, my)) return;
-        float nz = Math.max(0.3f, Math.min(3f, zoom * (e.getScrollDelta() > 0 ? 1.12f : 1 / 1.12f)));
+        float nz = Math.max(0.3f, Math.min(3f, zoom * (e.getScrollDeltaY() > 0 ? 1.12f : 1 / 1.12f)));
         // zoom around the cursor
         float wx = (float) ((mx - gx0) / zoom + camX), wy = (float) ((my - gy0) / zoom + camY);
         zoom = nz;
@@ -1292,13 +1292,13 @@ public final class TreeOverlay {
             var here = mc.level != null && mc.level.dimension().location().equals(m.dimension());
             var msg = Component.literal("[Lattice] ").withStyle(ChatFormatting.AQUA)
                     .append(m.name().copy().withStyle(ChatFormatting.WHITE))
-                    .append(Component.literal(" at " + m.pos().getX() + ", " + m.pos().getY() + ", " + m.pos().getZ())
+                    .append(Component.literal(Component.translatable("gui.ae2lattice.text_74").getString() + m.pos().getX() + ", " + m.pos().getY() + ", " + m.pos().getZ())
                             .withStyle(ChatFormatting.GRAY));
             if (here) {
                 double dist = Math.sqrt(mc.player.blockPosition().distSqr(m.pos()));
-                msg.append(Component.literal(" (" + (int) dist + " blocks)").withStyle(ChatFormatting.DARK_GRAY));
+                msg.append(Component.literal(" (" + (int) dist + Component.translatable("gui.ae2lattice.text_75").getString()).withStyle(ChatFormatting.DARK_GRAY));
             } else {
-                msg.append(Component.literal(" in " + m.dimension()).withStyle(ChatFormatting.YELLOW));
+                msg.append(Component.translatable("gui.ae2lattice.dimension", m.dimension()).withStyle(ChatFormatting.YELLOW));
             }
             mc.player.displayClientMessage(msg, false);
             if (!keepOpen && LatticeConfig.CLOSE_ON_HIGHLIGHT.get()) mc.player.closeContainer();
@@ -1331,20 +1331,20 @@ public final class TreeOverlay {
 
     /** Minecraft's own button texture (gui/widgets.png), 9-sliced like vanilla buttons. */
     private static final net.minecraft.resources.ResourceLocation WIDGETS =
-            new net.minecraft.resources.ResourceLocation("textures/gui/widgets.png");
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/gui/widgets.png");
 
     private static final net.minecraft.resources.ResourceLocation AE_CPU_SELECTOR =
-            new net.minecraft.resources.ResourceLocation("ae2", "textures/guis/cpu_selector.png");
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/cpu_selector.png");
 
     /** AE2's crafting CPU list button (cpu_selector.png 100,0 67x22), stretched and tinted like AE2 does. */
     private static void aeCpuButton(GuiGraphics g, int x, int y, int w, int h, int rgb) {
         RenderSystem.setShaderColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
-        g.blitNineSliced(AE_CPU_SELECTOR, x, y, w, h, 3, 3, 67, 22, 100, 0);
+        g.blit(AE_CPU_SELECTOR, x, y, w, h, 100f, 0f, 67, 22, 256, 256);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
     }
 
     private static void mcButton(GuiGraphics g, int x, int y, int w, int h, boolean highlighted) {
-        g.blitNineSliced(WIDGETS, x, y, w, h, 20, 4, 200, 20, 0, highlighted ? 86 : 66);
+        g.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace(highlighted ? "widget/button_highlighted" : "widget/button"), x, y, w, h);
     }
 
     private static int legend(GuiGraphics g, Font font, int x, int y, int color, String label) {
