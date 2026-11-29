@@ -38,7 +38,7 @@ observes what AE2 is doing and reads machine state. The only action button is **
 ## Requirements
 
 - Minecraft **1.21.1**, NeoForge **21.1.220+**, Java **21**
-- Applied Energistics 2 **19.2.18** (GuideME is required by AE2)
+- Applied Energistics 2 **19.2.17–19.2.x** (GuideME is required by AE2)
 - Optional: EMI (recipe box in the machine panel, hides its panel while the tree is open), GregTech CEu Modern
 
 ## Install
