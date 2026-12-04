@@ -1034,13 +1034,14 @@ public final class TreeOverlay {
     // ---- AE2's own CPU list, drawn exactly like appeng.client.gui.widgets.CPUSelectionList
     private static final net.minecraft.resources.ResourceLocation AE_STATES =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/states.png");
-    private static final int CPU_ROWS = 6, AE_TEXT = 0xFF404040, AE_SELECTED = 0x00B4D8;
+    private static final int AE_TEXT = 0xFF404040, AE_SELECTED = 0x00B4D8;
     private static int cpuScroll;
     private static int cpuListX, cpuListY, cpuListW, cpuListH;
     private static int cpuTrackX, cpuTrackY, cpuTrackW, cpuTrackH, cpuHidden, cpuHandleY;
     private static final int CPU_HANDLE_H = 15;
     private static boolean cpuDragging;
     private static double cpuDragOffset;
+    private static int lastCpuCount = -1, lastCpuRows = -1;
 
     /** AE2-style CPU list (no extra window frame), filling the side column from top to bottom. */
     private static void drawAeCpuList(GuiGraphics g, Font font, CraftingStatusMenu sm, int px, int py, int bottom,
@@ -1056,7 +1057,7 @@ public final class TreeOverlay {
         g.fill(bx0 + 1, by0 + 1, bx1, by1, 0xFFFFFFFF);               // light bottom/right edge
         int rx0 = bx0 + 1, ry0 = by0 + 1, rx1 = rx0 + rowsW, ry1 = by1 - 1;
         g.fill(rx0, ry0, rx1, ry1, 0xFFDCDCDC);                       // rows background
-        int rows = Math.max(1, Math.min(CPU_ROWS, (ry1 - ry0) / 23));
+        int rows = Math.max(1, (ry1 - ry0) / 23);
         for (int r = 1; r <= rows; r++) {
             int sy = ry0 + r * 23 - 1;
             if (sy < ry1) g.fill(rx0, sy, rx1, sy + 1, 0xFF8B8B8B);  // separator lines like AE2
@@ -1065,6 +1066,11 @@ public final class TreeOverlay {
         g.fill(tx0, ry0, tx1, ry1, 0xFF8B8B8B);                       // scrollbar track
 
         var all = sm.cpuList.cpus();
+        if (all.size() != lastCpuCount || rows != lastCpuRows) {
+            dev.ae2lattice.Lattice.LOG.info("Lattice CPU list: {} CPUs, {} visible rows", all.size(), rows);
+            lastCpuCount = all.size();
+            lastCpuRows = rows;
+        }
         int hidden = Math.max(0, all.size() - rows);
         cpuScroll = Math.max(0, Math.min(cpuScroll, hidden));
         int trackH = ry1 - ry0;
