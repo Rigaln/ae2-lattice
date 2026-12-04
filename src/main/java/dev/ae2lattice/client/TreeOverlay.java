@@ -99,6 +99,8 @@ public final class TreeOverlay {
         if (!(e.getScreen() instanceof CraftingCPUScreen<?> screen)) return;
         if (bound.get() != screen) {
             bound = new WeakReference<>(screen);
+            cpuDragging = false;
+            cpuScroll = 0;
             treeMode = LatticeConfig.shouldOpenTree();
             needFit = true;
             flyers.clear();
@@ -121,6 +123,7 @@ public final class TreeOverlay {
     @SubscribeEvent
     public static void onClosing(ScreenEvent.Closing e) {
         if (e.getScreen() instanceof CraftingCPUScreen<?> && e.getScreen() == bound.get()) {
+            cpuDragging = false;
             ClientState.setSubscribed(false);
         }
     }
@@ -1031,11 +1034,13 @@ public final class TreeOverlay {
     // ---- AE2's own CPU list, drawn exactly like appeng.client.gui.widgets.CPUSelectionList
     private static final net.minecraft.resources.ResourceLocation AE_STATES =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/states.png");
-    private static final net.minecraft.resources.ResourceLocation CREATIVE_TABS =
-            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/gui/container/creative_inventory/tabs.png");
     private static final int CPU_ROWS = 6, AE_TEXT = 0xFF404040, AE_SELECTED = 0x00B4D8;
     private static int cpuScroll;
     private static int cpuListX, cpuListY, cpuListW, cpuListH;
+    private static int cpuTrackX, cpuTrackY, cpuTrackW, cpuTrackH, cpuHidden, cpuHandleY;
+    private static final int CPU_HANDLE_H = 15;
+    private static boolean cpuDragging;
+    private static double cpuDragOffset;
 
     /** AE2-style CPU list (no extra window frame), filling the side column from top to bottom. */
     private static void drawAeCpuList(GuiGraphics g, Font font, CraftingStatusMenu sm, int px, int py, int bottom,
@@ -1051,7 +1056,7 @@ public final class TreeOverlay {
         g.fill(bx0 + 1, by0 + 1, bx1, by1, 0xFFFFFFFF);               // light bottom/right edge
         int rx0 = bx0 + 1, ry0 = by0 + 1, rx1 = rx0 + rowsW, ry1 = by1 - 1;
         g.fill(rx0, ry0, rx1, ry1, 0xFFDCDCDC);                       // rows background
-        int rows = Math.max(1, (ry1 - ry0) / 23);
+        int rows = Math.max(1, Math.min(CPU_ROWS, (ry1 - ry0) / 23));
         for (int r = 1; r <= rows; r++) {
             int sy = ry0 + r * 23 - 1;
             if (sy < ry1) g.fill(rx0, sy, rx1, sy + 1, 0xFF8B8B8B);  // separator lines like AE2
@@ -1063,8 +1068,12 @@ public final class TreeOverlay {
         int hidden = Math.max(0, all.size() - rows);
         cpuScroll = Math.max(0, Math.min(cpuScroll, hidden));
         int trackH = ry1 - ry0;
-        int handleY = ry0 + (hidden == 0 ? 0 : (int) ((trackH - 15) * (cpuScroll / (float) hidden)));
-        g.blit(CREATIVE_TABS, tx0, handleY, hidden == 0 ? 244 : 232, 0, 12, 15, 256, 256);
+        int handleY = ry0 + CpuScroll.position(cpuScroll, hidden, trackH, CPU_HANDLE_H);
+        cpuTrackX = tx0; cpuTrackY = ry0; cpuTrackW = tx1 - tx0; cpuTrackH = trackH;
+        cpuHidden = hidden; cpuHandleY = handleY;
+        g.fill(tx0, handleY, tx1, handleY + CPU_HANDLE_H, 0xFF373737);
+        g.fill(tx0 + 1, handleY + 1, tx1 - 1, handleY + CPU_HANDLE_H - 1,
+                hidden == 0 ? 0xFF777777 : 0xFFC6C6C6);
 
         int x = rx0 + 1, y = ry0;
         int selected = sm.getSelectedCpuSerial();
@@ -1136,6 +1145,10 @@ public final class TreeOverlay {
         return mx >= cpuListX && mx < cpuListX + cpuListW && my >= cpuListY && my < cpuListY + cpuListH;
     }
 
+    private static void updateCpuDrag(double mouseY) {
+        cpuScroll = CpuScroll.index(mouseY - cpuTrackY - cpuDragOffset, cpuHidden, cpuTrackH, CPU_HANDLE_H);
+    }
+
     private static void drawCpuList(GuiGraphics g, Font font, CraftingStatusMenu sm, int x0, int y0, int x1, int y1,
             int mx, int my) {
         bevel(g, x0 - 1, y0 - 1, x1 + 1, y1 + 1, C_INNER, C_DARK, C_LIGHT);
@@ -1186,6 +1199,14 @@ public final class TreeOverlay {
         e.setCanceled(true);
         double mx = e.getMouseX(), my = e.getMouseY();
         if (e.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (cpuHidden > 0 && mx >= cpuTrackX && mx < cpuTrackX + cpuTrackW
+                    && my >= cpuTrackY && my < cpuTrackY + cpuTrackH) {
+                cpuDragging = true;
+                cpuDragOffset = my >= cpuHandleY && my < cpuHandleY + CPU_HANDLE_H
+                        ? my - cpuHandleY : CPU_HANDLE_H / 2.0;
+                updateCpuDrag(my);
+                return;
+            }
             for (var hit : hits) {
                 if (hit.contains(mx, my) && hit.click != null) {
                     playClick();
@@ -1208,6 +1229,7 @@ public final class TreeOverlay {
     public static void onMouseReleased(ScreenEvent.MouseButtonReleased.Pre e) {
         if (!active(e.getScreen())) return;
         e.setCanceled(true);
+        cpuDragging = false;
         dragging = false;
     }
 
@@ -1215,7 +1237,9 @@ public final class TreeOverlay {
     public static void onMouseDragged(ScreenEvent.MouseDragged.Pre e) {
         if (!active(e.getScreen())) return;
         e.setCanceled(true);
-        if (dragging) {
+        if (cpuDragging) {
+            updateCpuDrag(e.getMouseY());
+        } else if (dragging) {
             camX -= (float) (e.getDragX() / zoom);
             camY -= (float) (e.getDragY() / zoom);
             dragMoved = true;
@@ -1228,7 +1252,8 @@ public final class TreeOverlay {
         e.setCanceled(true);
         double mx = e.getMouseX(), my = e.getMouseY();
         if (overCpuList(mx, my)) {
-            cpuScroll += e.getScrollDeltaY() > 0 ? -1 : 1;
+            double delta = e.getScrollDeltaY();
+            if (delta != 0) cpuScroll = Math.max(0, Math.min(cpuHidden, cpuScroll + (delta > 0 ? -1 : 1)));
             return;
         }
         if (!inGraph(mx, my)) return;
