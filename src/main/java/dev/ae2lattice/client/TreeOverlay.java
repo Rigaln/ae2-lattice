@@ -1111,16 +1111,12 @@ public final class TreeOverlay {
                 ix += font.width(amt) + 1;
                 AEKeyRendering.drawInGui(mc, g, ix, 0, job.what());
             } else {
-                appeng.client.gui.Icon.S_STORAGE.getBlitter().dest(ix, 0).blit(g);
-                ix += 16 + 1;
-                String st = formatStorage(cpu.storage());
-                g.drawString(font, st, ix, 4, AE_TEXT, false);
-                ix += font.width(st) + 1;
                 if (cpu.coProcessors() > 0) {
-                    appeng.client.gui.Icon.S_PROCESSOR.getBlitter().dest(ix, 0).blit(g);
-                    ix += 16;
-                    g.drawString(font, String.valueOf(cpu.coProcessors()), ix, 4, AE_TEXT, false);
+                    appeng.client.gui.Icon.S_PROCESSOR.getBlitter().dest(0, 0).blit(g);
+                    g.drawString(font, String.valueOf(cpu.coProcessors()), 18, 4, AE_TEXT, false);
                 }
+                appeng.client.gui.Icon.S_STORAGE.getBlitter().dest(42, 0).blit(g);
+                g.drawString(font, formatStorage(cpu.storage()), 60, 4, AE_TEXT, false);
             }
             pose.popPose();
             if (job != null) {
@@ -1142,9 +1138,14 @@ public final class TreeOverlay {
     }
 
     private static String formatStorage(long bytes) {
-        if (bytes >= 1_000_000) return String.format("%.2fM", bytes / 1_000_000.0);
-        if (bytes >= 1_000) return String.format("%.2fK", bytes / 1_000.0);
+        if (bytes >= 1_048_576) return formatUnits(bytes, 1_048_576) + "M";
+        if (bytes >= 1_024) return formatUnits(bytes, 1_024) + "k";
         return String.valueOf(bytes);
+    }
+
+    private static String formatUnits(long bytes, long unit) {
+        return java.math.BigDecimal.valueOf(bytes).divide(java.math.BigDecimal.valueOf(unit), 2,
+                java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
 
     private static boolean overCpuList(double mx, double my) {
