@@ -1065,7 +1065,7 @@ public final class TreeOverlay {
         int tx0 = rx1 + 1, tx1 = bx1 - 1;
         g.fill(tx0, ry0, tx1, ry1, 0xFF8B8B8B);                       // scrollbar track
 
-        var all = sm.cpuList.cpus();
+        var all = ClientState.cpus(sm);
         if (all.size() != lastCpuCount || rows != lastCpuRows) {
             dev.ae2lattice.Lattice.LOG.info("Lattice CPU list: {} CPUs, {} visible rows", all.size(), rows);
             lastCpuCount = all.size();
@@ -1104,20 +1104,20 @@ public final class TreeOverlay {
             int ix = 0;
             var job = cpu.currentJob();
             if (job != null) {
-                g.blit(AE_STATES, ix, 0, 48, 144, 16, 16, 256, 256);          // craft hammer
+                appeng.client.gui.Icon.S_CRAFT.getBlitter().dest(ix, 0).blit(g);
                 ix += 16 + 2;
                 String amt = job.what().formatAmount(job.amount(), AmountFormat.SLOT);
                 g.drawString(font, amt, ix, 4, AE_TEXT, false);
                 ix += font.width(amt) + 1;
                 AEKeyRendering.drawInGui(mc, g, ix, 0, job.what());
             } else {
-                g.blit(AE_STATES, ix, 0, 64, 64, 16, 16, 256, 256);           // storage level icon
+                appeng.client.gui.Icon.S_STORAGE.getBlitter().dest(ix, 0).blit(g);
                 ix += 16 + 1;
                 String st = formatStorage(cpu.storage());
                 g.drawString(font, st, ix, 4, AE_TEXT, false);
                 ix += font.width(st) + 1;
                 if (cpu.coProcessors() > 0) {
-                    g.blit(AE_STATES, ix, 0, 64, 16, 16, 16, 256, 256);       // co-processor icon
+                    appeng.client.gui.Icon.S_PROCESSOR.getBlitter().dest(ix, 0).blit(g);
                     ix += 16;
                     g.drawString(font, String.valueOf(cpu.coProcessors()), ix, 4, AE_TEXT, false);
                 }

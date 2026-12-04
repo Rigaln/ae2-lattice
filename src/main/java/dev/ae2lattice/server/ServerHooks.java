@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.menu.me.crafting.CraftingCPUMenu;
+import appeng.menu.me.crafting.CraftingStatusMenu;
 import dev.ae2lattice.Lattice;
 import dev.ae2lattice.LatticeConfig;
 import dev.ae2lattice.mixin.CraftingCPUMenuAccessor;
@@ -45,6 +46,7 @@ public final class ServerHooks {
         int structureVersion = -1;
         long eventSeq;
         long lastEmptySentTick = Long.MIN_VALUE / 2;
+        long lastCpuListSentTick = Long.MIN_VALUE / 2;
     }
 
     public static long tick() {
@@ -89,6 +91,10 @@ public final class ServerHooks {
                 continue;
             }
             try {
+                if (menu instanceof CraftingStatusMenu status && tick - entry.getValue().lastCpuListSentTick >= 20) {
+                    LatticeNetwork.sendCpus(player, status);
+                    entry.getValue().lastCpuListSentTick = tick;
+                }
                 var cpu = ((CraftingCPUMenuAccessor) (Object) menu).ae2lattice$getCpu();
                 var data = SnapshotBuilder.build(cpu, entry.getValue());
                 if (data != null) LatticeNetwork.sendTo(player, data);

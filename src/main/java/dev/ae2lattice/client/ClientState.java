@@ -3,12 +3,26 @@ package dev.ae2lattice.client;
 import dev.ae2lattice.Lattice;
 import dev.ae2lattice.net.LatticeNetwork;
 import dev.ae2lattice.net.SnapshotData;
+import appeng.menu.me.crafting.CraftingStatusMenu;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 
 public final class ClientState {
     public static final TreeModel MODEL = new TreeModel();
     private static boolean subscribed;
+    private static CraftingStatusMenu.CraftingCpuList fullCpuList;
+    private static int fullCpuMenuId = -1;
+
+    public static void acceptCpus(int menuId, CraftingStatusMenu.CraftingCpuList cpus) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || player.containerMenu.containerId != menuId) return;
+        fullCpuMenuId = menuId;
+        fullCpuList = cpus;
+    }
+
+    static java.util.List<CraftingStatusMenu.CraftingCpuListEntry> cpus(CraftingStatusMenu menu) {
+        return fullCpuList != null && fullCpuMenuId == menu.containerId ? fullCpuList.cpus() : menu.cpuList.cpus();
+    }
 
     /** For the empty-state message: what do we know about why there's nothing to show? */
     static long subscribedAtMs;
@@ -51,6 +65,8 @@ public final class ClientState {
         }
         subscribed = on;
         if (!on) {
+            fullCpuList = null;
+            fullCpuMenuId = -1;
             MODEL.clear();
             lastLogged = "";
         }
@@ -73,6 +89,8 @@ public final class ClientState {
 
     public static void reset() {
         subscribed = false;
+        fullCpuList = null;
+        fullCpuMenuId = -1;
         receivedSinceSubscribe = false;
         MODEL.clear();
     }
