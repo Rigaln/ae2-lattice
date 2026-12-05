@@ -28,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 /** Read-only adapter for Advanced AE's independent crafting CPU implementation. */
 final class AdvancedSnapshotBuilder {
     private static final Map<Object, JobTrack> TRACKS = new WeakHashMap<>();
+    private static final Map<Object, LatticeTracker.Finished> FINISHED = new WeakHashMap<>();
     private static final Map<String, Field> FIELDS = new ConcurrentHashMap<>();
     private static final Map<String, Method> METHODS = new ConcurrentHashMap<>();
     private static final String CPU_CLASS = "net.pedroksl.advanced_ae.common.cluster.AdvCraftingCPU";
@@ -64,14 +65,16 @@ final class AdvancedSnapshotBuilder {
             sub.lastEmptySentTick = now;
             var empty = new SnapshotData();
             empty.emptyReason = SnapshotData.EMPTY_NO_JOB;
+            var finished = FINISHED.get(cpu);
+            if (finished != null && now - finished.tick() < 20 * 60 * 30) {
+                empty.finished = new SnapshotData.Finished(finished.id(), finished.success(), finished.output(),
+                        finished.remaining(), finished.elapsedNanos(), (int) Math.min(Integer.MAX_VALUE, now - finished.tick()),
+                        finished.steps(), finished.machines());
+            }
             return empty;
         }
         sub.lastEmptySentTick = Long.MIN_VALUE / 2;
-        JobTrack jt = TRACKS.get(cpu);
-        if (jt == null || jt.job.get() != job) {
-            jt = new JobTrack(job);
-            TRACKS.put(cpu, jt);
-        }
+        JobTrack jt = track(cpu, job);
 
         @SuppressWarnings("unchecked")
         Map<IPatternDetails, Object> tasks = (Map<IPatternDetails, Object>) field(job, "tasks");
@@ -114,6 +117,10 @@ final class AdvancedSnapshotBuilder {
             long runs = task == null ? 0 : ((Number) field(task, "value")).longValue();
             var primary = pt.details.getPrimaryOutput();
             long inMachines = primary == null ? 0 : number(logic, "getWaitingFor", primary.what());
+            if (inMachines <= 0) {
+                pt.inflight.clear();
+                pt.lastOutputTick = now;
+            }
             if (service != null && ((pt.machines.isEmpty() && now - pt.lastScanTick > 100) || now - pt.lastScanTick > 1200)) {
                 int n = 0;
                 for (var provider : service.getProviders(pt.details)) {
@@ -140,8 +147,9 @@ final class AdvancedSnapshotBuilder {
                         reading.progress(), reading.maxProgress(), reading.reason(), target, busy, inv,
                         inMachines > 0 || runs > 0 ? reading.recipe() : List.of(), reading.recipeId()));
             }
-            // Without push/return hooks the duration of an in-flight step is unknown.
-            d.states.add(new SnapshotData.PatternState(pt.id, runs, inMachines, 0, machines, null));
+            long since = inMachines > 0 ? now - pt.lastOutputTick : 0;
+            d.states.add(new SnapshotData.PatternState(pt.id, runs, inMachines,
+                    (int) Math.min(Integer.MAX_VALUE, since), machines, null));
             for (var out : pt.details.getOutputs()) if (out != null) keys.add(out.what());
             for (var in : pt.details.getInputs()) if (in.getPossibleInputs().length > 0) keys.add(in.getPossibleInputs()[0].what());
         }
@@ -151,8 +159,47 @@ final class AdvancedSnapshotBuilder {
         if (d.finalOutput != null) keys.add(d.finalOutput.what());
         for (var key : keys) d.keys.add(new SnapshotData.KeyState(key, number(logic, "getStored", key),
                 number(logic, "getWaitingFor", key), number(logic, "getPendingOutputs", key)));
-        d.events = List.of();
+        d.events = jt.eventsSince(sub.eventSeq);
+        sub.eventSeq = jt.lastSeq();
         return d;
+    }
+
+    private static JobTrack track(Object cpu, Object job) {
+        JobTrack track = TRACKS.get(cpu);
+        if (track == null || track.job.get() != job) {
+            track = new JobTrack(job);
+            TRACKS.put(cpu, track);
+        }
+        return track;
+    }
+
+    @Nullable
+    static JobTrack trackLogic(Object logic) throws ReflectiveOperationException {
+        Object job = field(logic, "job");
+        return job == null ? null : track(field(logic, "cpu"), job);
+    }
+
+    static long waitingFor(Object logic, AEKey key) throws ReflectiveOperationException {
+        return number(logic, "getWaitingFor", key);
+    }
+
+    static void finish(Object logic, boolean success) throws ReflectiveOperationException {
+        Object job = field(logic, "job");
+        if (job == null) return;
+        Object cpu = field(logic, "cpu");
+        var output = (GenericStack) field(job, "finalOutput");
+        if (output == null) return;
+        JobTrack track = track(cpu, job);
+        var machines = new java.util.LinkedHashMap<String, SnapshotData.UsedMachine>();
+        for (var pt : track.patterns.values()) for (var machine : pt.machines.values()) {
+            if (!machine.used || machines.size() >= 12) continue;
+            machines.putIfAbsent(machine.dim.location() + "@" + machine.pos.asLong(),
+                    new SnapshotData.UsedMachine(machine.icon, machine.name, machine.pos, machine.dim.location()));
+        }
+        long elapsed = number(call(logic, "getElapsedTimeTracker"), "getElapsedTime");
+        FINISHED.put(cpu, new LatticeTracker.Finished(java.util.concurrent.ThreadLocalRandom.current().nextLong(),
+                success, output, ((Number) field(job, "remainingAmount")).longValue(), elapsed,
+                ServerHooks.tick(), track.patterns.size(), List.copyOf(machines.values())));
     }
 
     private static long number(Object target, String name) throws ReflectiveOperationException {
@@ -187,6 +234,6 @@ final class AdvancedSnapshotBuilder {
         }
         throw new NoSuchFieldException(target.getClass().getName() + "." + name);
     }
-    static void clear() { TRACKS.clear(); }
+    static void clear() { TRACKS.clear(); FINISHED.clear(); }
     private AdvancedSnapshotBuilder() {}
 }
