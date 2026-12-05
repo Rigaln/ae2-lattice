@@ -183,7 +183,7 @@ final class SnapshotBuilder {
      * Is the machine's current work this step's? Compares the machine's own current recipe outputs (GregTech) or
      * current input item (furnace) with this pattern. UNKNOWN if the machine doesn't tell us.
      */
-    private static SnapshotData.Target targetOf(PatternTrack pt, MachineProbe.Reading r) {
+    static SnapshotData.Target targetOf(PatternTrack pt, MachineProbe.Reading r) {
         if (!r.making().isEmpty()) {
             for (var o : pt.details.getOutputs()) {
                 if (o != null && o.what() instanceof AEItemKey ik && r.making().contains(ik.getItem())) {
@@ -205,7 +205,7 @@ final class SnapshotBuilder {
         return SnapshotData.Target.UNKNOWN;
     }
 
-    private static PatternInfo describe(PatternTrack pt) {
+    static PatternInfo describe(PatternTrack pt) {
         List<GenericStack> outs = new ArrayList<>();
         for (var o : pt.details.getOutputs()) if (o != null) outs.add(o);
         List<GenericStack> ins = new ArrayList<>();

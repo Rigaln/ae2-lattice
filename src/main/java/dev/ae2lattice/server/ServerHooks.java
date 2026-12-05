@@ -41,7 +41,7 @@ public final class ServerHooks {
             }
         }
 
-        WeakReference<CraftingCPUCluster> cpu = new WeakReference<>(null);
+        WeakReference<Object> cpu = new WeakReference<>(null);
         long jobUid;
         int structureVersion = -1;
         long eventSeq;
@@ -95,8 +95,10 @@ public final class ServerHooks {
                     LatticeNetwork.sendCpus(player, status);
                     entry.getValue().lastCpuListSentTick = tick;
                 }
+                var advanced = AdvancedSnapshotBuilder.selected(menu);
                 var cpu = ((CraftingCPUMenuAccessor) (Object) menu).ae2lattice$getCpu();
-                var data = SnapshotBuilder.build(cpu, entry.getValue());
+                var data = advanced != null ? AdvancedSnapshotBuilder.build(advanced, entry.getValue())
+                        : SnapshotBuilder.build(cpu, entry.getValue());
                 if (data != null) LatticeNetwork.sendTo(player, data);
             } catch (Throwable t) {
                 Lattice.LOG.warn("Lattice: failed to build snapshot", t);
@@ -113,6 +115,7 @@ public final class ServerHooks {
     public static void onServerStopped(ServerStoppedEvent e) {
         SUBS.clear();
         LatticeTracker.clear();
+        AdvancedSnapshotBuilder.clear();
     }
 
     private ServerHooks() {}
